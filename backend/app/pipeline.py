@@ -26,6 +26,17 @@ def reconstruct(root: Path, progress) -> Path:
     run(["colmap","mapper","--database_path",str(database),"--image_path",str(images),"--output_path",str(sparse)])
     models=sorted([p for p in sparse.iterdir() if p.is_dir()])
     if not models: raise PipelineError("No images registered. Capture more overlap and avoid blank or reflective walls.")
+    sparse_text=root/"sparse_text"
+    run(["colmap","model_converter","--input_path",str(models[0]),"--output_path",str(sparse_text),"--output_type","TXT"])
+    image_lines=(sparse_text/"images.txt").read_text(errors="replace").splitlines()
+    registered=sum(1 for line in image_lines if len(line.split())>=10 and line.split()[0].isdigit())
+    required=max(8,int(len(frames)*0.5))
+    if registered<required:
+        raise PipelineError(f"Only {registered}/{len(frames)} images registered; at least {required} are required. Capture more overlap and avoid blur.")
+    point_lines=(sparse_text/"points3D.txt").read_text(errors="replace").splitlines()
+    sparse_points=sum(1 for line in point_lines if len(line.split())>=8 and line.split()[0].isdigit())
+    if sparse_points<100:
+        raise PipelineError(f"Sparse reconstruction is weak ({sparse_points} points). Capture more textured surfaces with overlap.")
     progress("DENSE",48,"Computing dense depth and normal maps")
     run(["colmap","image_undistorter","--image_path",str(images),"--input_path",str(models[0]),
          "--output_path",str(dense),"--output_type","COLMAP","--max_image_size","2400"])
@@ -79,6 +90,19 @@ def reconstruct(root: Path, progress) -> Path:
         collision=collision.simplify_quadric_decimation(face_count=80000)
     triangles=np.asarray(collision.triangles,dtype="<f4")
     (root/"collision.bin").write_bytes(triangles.tobytes())
+    quality={
+        "input_images":len(frames),
+        "registered_images":registered,
+        "registration_ratio":registered/len(frames),
+        "sparse_points":sparse_points,
+        "mesh_vertices":int(len(mesh.vertices)),
+        "mesh_faces":int(len(mesh.faces)),
+        "texture_width":int(image.width),
+        "texture_height":int(image.height),
+        "collision_triangles":int(len(triangles)),
+        "textured":True
+    }
+    (root/"quality_report.json").write_text(json.dumps(quality,indent=2))
     (root/"model_metadata.json").write_text(json.dumps({
         "coordinate_system":"normalized_model_space",
         "normalization_scale":normalization,
