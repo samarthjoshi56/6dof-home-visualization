@@ -18,6 +18,28 @@ class CollisionMesh(file:File){
   minX=lx;minY=ly;minZ=lz;maxX=hx;maxY=hy;maxZ=hz
   startX=(lx+hx)*.5f;startY=(ly+.45f).coerceAtMost(hy-.15f);startZ=(lz+hz)*.5f
  }
+ fun raycast(ox:Float,oy:Float,oz:Float,dx:Float,dy:Float,dz:Float):V3?{
+  var nearest=Float.POSITIVE_INFINITY
+  var result:V3?=null
+  for(i in 0 until count){
+   val o=i*9
+   val ax=values[o];val ay=values[o+1];val az=values[o+2]
+   val e1x=values[o+3]-ax;val e1y=values[o+4]-ay;val e1z=values[o+5]-az
+   val e2x=values[o+6]-ax;val e2y=values[o+7]-ay;val e2z=values[o+8]-az
+   val hx=dy*e2z-dz*e2y;val hy=dz*e2x-dx*e2z;val hz=dx*e2y-dy*e2x
+   val det=e1x*hx+e1y*hy+e1z*hz
+   if(kotlin.math.abs(det)<1e-7f)continue
+   val inv=1f/det;val sx=ox-ax;val sy=oy-ay;val sz=oz-az
+   val u=(sx*hx+sy*hy+sz*hz)*inv
+   if(u<0f||u>1f)continue
+   val qx=sy*e1z-sz*e1y;val qy=sz*e1x-sx*e1z;val qz=sx*e1y-sy*e1x
+   val v=(dx*qx+dy*qy+dz*qz)*inv
+   if(v<0f||u+v>1f)continue
+   val t=(e2x*qx+e2y*qy+e2z*qz)*inv
+   if(t>0.05f&&t<nearest){nearest=t;result=V3(ox+dx*t,oy+dy*t,oz+dz*t)}
+  }
+  return result
+ }
  fun intersects(x:Float,y:Float,z:Float,r:Float):Boolean{
   val rr=r*r
   for(i in 0 until count){
