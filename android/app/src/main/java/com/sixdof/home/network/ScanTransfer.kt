@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-data class ReconstructionFiles(val model:File,val collision:File)
+data class ReconstructionFiles(val model:File,val collision:File,val jobId:String)
 class ScanTransfer(private val appFiles:File){
  private val client=OkHttpClient.Builder().connectTimeout(30,TimeUnit.SECONDS).readTimeout(30,TimeUnit.MINUTES).build()
  suspend fun reconstruct(scanId:String,scanDirectory:File,baseUrl:String,token:String,onProgress:(String)->Unit):ReconstructionFiles=withContext(Dispatchers.IO){
@@ -62,6 +62,31 @@ class ScanTransfer(private val appFiles:File){
   check(model.length()>1024){"Downloaded GLB is invalid"}
   check(collision.length()>=36){"Downloaded collision mesh is invalid"}
   zip.delete()
-  ReconstructionFiles(model,collision)
+  ReconstructionFiles(model,collision,job)
+ }
+
+ suspend fun calibrate(jobId:String,baseUrl:String,token:String,pointA:com.sixdof.home.viewer.V3,pointB:com.sixdof.home.viewer.V3,knownDistanceM:Float):ReconstructionFiles=withContext(Dispatchers.IO){
+  require(knownDistanceM>0.05f){"Enter a valid measured distance in metres"}
+  val base=baseUrl.trim().trimEnd('/')
+  val payload=JSONObject().put("point_a",org.json.JSONArray().put(pointA.x).put(pointA.y).put(pointA.z))
+   .put("point_b",org.json.JSONArray().put(pointB.x).put(pointB.y).put(pointB.z))
+   .put("known_distance_m",knownDistanceM)
+  val request=Request.Builder().url(base+"/v1/reconstructions/"+jobId+"/calibrate")
+   .header("Authorization","Bearer "+token).post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+  client.newCall(request).execute().use{response->
+   val text=response.body?.string().orEmpty()
+   check(response.isSuccessful){"Scale calibration failed: "+text}
+  }
+  fun fetch(path:String,target:File){
+   val req=Request.Builder().url(base+"/v1/reconstructions/"+jobId+"/"+path).header("Authorization","Bearer "+token).get().build()
+   client.newCall(req).execute().use{response->
+    check(response.isSuccessful){"Could not refresh "+path}
+    target.outputStream().use{response.body!!.byteStream().copyTo(it)}
+   }
+  }
+  val model=File(appFiles,jobId+".glb")
+  val collision=File(appFiles,jobId+".collision.bin")
+  fetch("model",model);fetch("collision",collision)
+  ReconstructionFiles(model,collision,jobId)
  }
 }
