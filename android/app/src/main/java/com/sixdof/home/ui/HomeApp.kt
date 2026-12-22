@@ -32,6 +32,7 @@ fun HomeApp(repo:Repository){
  var activeRoom by remember{mutableStateOf<String?>(null)}
  var modelFile by remember{mutableStateOf<File?>(null)}
  var collisionFile by remember{mutableStateOf<File?>(null)}
+ var currentJobId by remember{mutableStateOf<String?>(null)}
  val houses by repo.dao.houses().collectAsState(initial=emptyList())
  var selected by remember{mutableStateOf<String?>(null)}
  var houseName by remember{mutableStateOf("")}
@@ -43,10 +44,21 @@ fun HomeApp(repo:Repository){
    val dir=File(context.filesDir,"models").apply{mkdirs()}
    val file=File(dir,"import_"+System.currentTimeMillis()+".glb")
    context.contentResolver.openInputStream(uri)!!.use{input->file.outputStream().use{input.copyTo(it)}}
-   modelFile=file;collisionFile=null
+   modelFile=file;collisionFile=null;currentJobId=null
   }.onFailure{transferMessage=it.message?:"Could not import model"}}
  }
- if(modelFile!=null){ModelViewerScreen(modelFile!!,collisionFile){modelFile=null;collisionFile=null};return}
+ if(modelFile!=null){
+  ModelViewerScreen(modelFile!!,collisionFile,{modelFile=null;collisionFile=null;currentJobId=null},
+   onCalibrate=if(currentJobId!=null)({a,b,metres->
+    scope.launch{
+     transferMessage="Applying metric calibration"
+     runCatching{ScanTransfer(context.filesDir).calibrate(currentJobId!!,serverUrl,token,a,b,metres)}
+      .onSuccess{modelFile=it.model;collisionFile=it.collision;transferMessage="Metric scale calibrated"}
+      .onFailure{transferMessage=it.message?:"Calibration failed"}
+    }
+   }) else null)
+  return
+ }
  if(activeRoom!=null){CaptureScreen(activeRoom!!,repo,{activeRoom=null},{activeRoom=null});return}
  Scaffold(topBar={TopAppBar(title={Text("HomeCapture")})}){padding->
   Column(Modifier.fillMaxSize().padding(padding).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -95,7 +107,7 @@ fun HomeApp(repo:Repository){
         transferMessage="Starting reconstruction"
         runCatching{
          ScanTransfer(context.filesDir).reconstruct(scan.id,File(scan.directory),serverUrl,token){message->transferMessage=message}
-        }.onSuccess{files->modelFile=files.model;collisionFile=files.collision;selected=null}
+        }.onSuccess{files->modelFile=files.model;collisionFile=files.collision;currentJobId=files.jobId;selected=null}
          .onFailure{transferMessage=it.message?:"Reconstruction failed"}
        }
       }){Text("Reconstruct")}
