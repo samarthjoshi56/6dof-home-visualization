@@ -42,6 +42,15 @@ def reconstruct(root: Path, progress) -> Path:
     cloud = o3d.io.read_point_cloud(str(dense / "fused.ply"))
     cloud.estimate_normals()
     mesh, _ = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(cloud, depth=9)
+    # Transfer observed point colours to reconstructed vertices. This creates a coloured
+    # surface; it is not a UV texture atlas and does not recover hidden surfaces.
+    if cloud.has_colors() and len(mesh.vertices):
+        tree = o3d.geometry.KDTreeFlann(cloud)
+        vertex_colors = []
+        for vertex in mesh.vertices:
+            _, indices, _ = tree.search_knn_vector_3d(vertex, 1)
+            vertex_colors.append(cloud.colors[indices[0]])
+        mesh.vertex_colors = o3d.utility.Vector3dVector(vertex_colors)
     mesh.remove_degenerate_triangles()
     mesh.remove_duplicated_triangles()
     mesh.remove_duplicated_vertices()
