@@ -164,10 +164,23 @@ def calibrate(job_id: str,body: ScaleCalibration,user_id: str=Depends(current_us
     if not np.isfinite(measured) or measured<1e-6: raise HTTPException(422,"Calibration points must be different")
     factor=body.known_distance_m/measured
     root=Path(row["root"]); model_path=Path(row["model_path"])
+    collision_path=root/"collision.bin"
+    if not collision_path.is_file(): raise HTTPException(409,"Collision geometry is missing")
     scene=trimesh.load(model_path,force="scene")
     scene.apply_scale(factor)
     scene.export(model_path,file_type="glb")
+    # Keep collision triangles in exactly the same metric coordinate frame as the GLB.
+    collision=np.fromfile(collision_path,dtype="<f4")
+    if collision.size%9: raise HTTPException(500,"Collision geometry is corrupt")
+    collision*=factor
+    collision.tofile(collision_path)
     meta_path=root/"calibration.json"
-    meta={"known_distance_m":body.known_distance_m,"measured_distance_units":measured,"scale_factor":factor,"calibrated":True}
+    previous={}
+    if meta_path.is_file():
+        previous=json.loads(meta_path.read_text())
+    cumulative=float(previous.get("cumulative_scale_factor",1.0))*factor
+    meta={"known_distance_m":body.known_distance_m,"measured_distance_units":measured,
+          "applied_scale_factor":factor,"cumulative_scale_factor":cumulative,
+          "calibrated":True,"coordinate_system":"meters"}
     meta_path.write_text(json.dumps(meta,indent=2))
     return meta
