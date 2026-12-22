@@ -6,9 +6,17 @@ import kotlin.math.min
 class CollisionMesh(file:File){
  private val data=file.readBytes()
  private val count=data.size/36
- private val values=FloatArray(data.size/4){i->
-  val j=i*4
-  java.nio.ByteBuffer.wrap(data,j,4).order(java.nio.ByteOrder.LITTLE_ENDIAN).float
+ private val values=FloatArray(data.size/4){i->java.nio.ByteBuffer.wrap(data,i*4,4).order(java.nio.ByteOrder.LITTLE_ENDIAN).float}
+ val minX:Float;val minY:Float;val minZ:Float
+ val maxX:Float;val maxY:Float;val maxZ:Float
+ val startX:Float;val startY:Float;val startZ:Float
+ init{
+  require(count>0){"Collision file is empty"}
+  var lx=Float.POSITIVE_INFINITY;var ly=lx;var lz=lx
+  var hx=Float.NEGATIVE_INFINITY;var hy=hx;var hz=hx
+  for(v in values.indices step 3){val x=values[v];val y=values[v+1];val z=values[v+2];lx=min(lx,x);ly=min(ly,y);lz=min(lz,z);hx=max(hx,x);hy=max(hy,y);hz=max(hz,z)}
+  minX=lx;minY=ly;minZ=lz;maxX=hx;maxY=hy;maxZ=hz
+  startX=(lx+hx)*.5f;startY=(ly+.45f).coerceAtMost(hy-.15f);startZ=(lz+hz)*.5f
  }
  fun intersects(x:Float,y:Float,z:Float,r:Float):Boolean{
   val rr=r*r
@@ -17,16 +25,13 @@ class CollisionMesh(file:File){
    val ax=values[o];val ay=values[o+1];val az=values[o+2]
    val bx=values[o+3];val by=values[o+4];val bz=values[o+5]
    val cx=values[o+6];val cy=values[o+7];val cz=values[o+8]
-   if(x<min(ax,min(bx,cx))-r||x>max(ax,max(bx,cx))+r||
-      y<min(ay,min(by,cy))-r||y>max(ay,max(by,cy))+r||
-      z<min(az,min(bz,cz))-r||z>max(az,max(bz,cz))+r) continue
+   if(x<min(ax,min(bx,cx))-r||x>max(ax,max(bx,cx))+r||y<min(ay,min(by,cy))-r||y>max(ay,max(by,cy))+r||z<min(az,min(bz,cz))-r||z>max(az,max(bz,cz))+r)continue
    if(distanceSquared(x,y,z,ax,ay,az,bx,by,bz,cx,cy,cz)<rr)return true
   }
   return false
  }
  private fun distanceSquared(px:Float,py:Float,pz:Float,ax:Float,ay:Float,az:Float,bx:Float,by:Float,bz:Float,cx:Float,cy:Float,cz:Float):Float{
-  val abx=bx-ax;val aby=by-ay;val abz=bz-az
-  val acx=cx-ax;val acy=cy-ay;val acz=cz-az
+  val abx=bx-ax;val aby=by-ay;val abz=bz-az;val acx=cx-ax;val acy=cy-ay;val acz=cz-az
   val apx=px-ax;val apy=py-ay;val apz=pz-az
   val d1=abx*apx+aby*apy+abz*apz;val d2=acx*apx+acy*apy+acz*apz
   if(d1<=0f&&d2<=0f)return apx*apx+apy*apy+apz*apz
