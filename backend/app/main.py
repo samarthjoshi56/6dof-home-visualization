@@ -179,7 +179,7 @@ def calibrate(job_id: str,body: ScaleCalibration,user_id: str=Depends(current_us
     collision_path=root/"collision.bin"
     if not collision_path.is_file(): raise HTTPException(409,"Collision geometry is missing")
     scene=trimesh.load(model_path,force="scene")
-    scene.apply_scale(factor)
+    scale_transform=np.eye(4)\n    scale_transform[:3,:3]*=factor\n    scene.apply_transform(scale_transform)
     scene.export(model_path,file_type="glb")
     # Keep collision triangles in exactly the same metric coordinate frame as the GLB.
     collision=np.fromfile(collision_path,dtype="<f4")
