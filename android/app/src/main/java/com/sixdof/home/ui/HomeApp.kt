@@ -48,6 +48,7 @@ fun HomeApp(repo:Repository){
   }.onFailure{transferMessage=it.message?:"Could not import model"}}
  }
  if(modelFile!=null){
+  key(modelFile!!.absolutePath){
   ModelViewerScreen(modelFile!!,collisionFile,{modelFile=null;collisionFile=null;currentJobId=null},
    onCalibrate=if(currentJobId!=null)({a,b,metres->
     scope.launch{
@@ -57,6 +58,7 @@ fun HomeApp(repo:Repository){
       .onFailure{transferMessage=it.message?:"Calibration failed"}
     }
    }) else null)
+  }
   return
  }
  if(activeRoom!=null){CaptureScreen(activeRoom!!,repo,{activeRoom=null},{activeRoom=null});return}
