@@ -54,18 +54,18 @@ fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit)
     },ContextCompat.getMainExecutor(ctx));view
    })
    Text(message,style=MaterialTheme.typography.bodySmall)
-   Button(Modifier.fillMaxWidth(),onClick={
+   Button(onClick={
     val useCase=camera?:return@Button
     val image=File(folder,"frame_"+count.toString().padStart(5,'0')+".jpg")
     useCase.takePicture(ImageCapture.OutputFileOptions.Builder(image).build(),ContextCompat.getMainExecutor(context),object:ImageCapture.OnImageSavedCallback{
      override fun onImageSaved(result:ImageCapture.OutputFileResults){count++;message="Frame saved. Capture the next overlapping view."}
      override fun onError(error:ImageCaptureException){message="Camera error: "+error.message}
     })
-   }){Text("Capture photo")}
-   Button(Modifier.fillMaxWidth(),onClick={
+   },modifier=Modifier.fillMaxWidth()){Text("Capture photo")}
+   Button(onClick={
     if(count<12){message="Capture at least 12 images before saving.";return@Button}
     motion.stop();scope.launch{repo.dao.putScan(Scan(id,roomId,folder.absolutePath,count));onDone()}
-   }){Text("Save scan")}
+   },modifier=Modifier.fillMaxWidth()){Text("Save scan")}
   }else{
    Text("Camera access is required to scan a room.")
    Button(onClick={
