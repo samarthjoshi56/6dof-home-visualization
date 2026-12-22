@@ -207,17 +207,23 @@ def calibrate(job_id: str,body: ScaleCalibration,user_id: str=Depends(current_us
     measured=float(np.linalg.norm(a-b))
     if not np.isfinite(measured) or measured<1e-6: raise HTTPException(422,"Calibration points must be different")
     factor=body.known_distance_m/measured
+    if not np.isfinite(factor) or factor<1e-3 or factor>1e3:
+        raise HTTPException(422,"Calibration scale is outside the supported range")
     root=Path(row["root"]); model_path=Path(row["model_path"])
     collision_path=root/"collision.bin"
     if not collision_path.is_file(): raise HTTPException(409,"Collision geometry is missing")
+    collision=np.fromfile(collision_path,dtype="<f4")
+    if collision.size%9 or collision.size==0: raise HTTPException(500,"Collision geometry is corrupt")
+    vertices=collision.reshape((-1,3))
+    lower=vertices.min(axis=0)-1e-3; upper=vertices.max(axis=0)+1e-3
+    if np.any(a<lower) or np.any(a>upper) or np.any(b<lower) or np.any(b>upper):
+        raise HTTPException(422,"Calibration points must lie on the reconstructed model")
     scene=trimesh.load(model_path,force="scene")
     scale_transform=np.eye(4)
     scale_transform[:3,:3]*=factor
     scene.apply_transform(scale_transform)
     scene.export(model_path,file_type="glb")
     # Keep collision triangles in exactly the same metric coordinate frame as the GLB.
-    collision=np.fromfile(collision_path,dtype="<f4")
-    if collision.size%9: raise HTTPException(500,"Collision geometry is corrupt")
     collision*=factor
     collision.tofile(collision_path)
     meta_path=root/"calibration.json"
