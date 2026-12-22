@@ -8,4 +8,5 @@ services:
       ENVIRONMENT: production
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     volumes: ["./data:/data"]
+    gpus: all
     restart: unless-stopped
