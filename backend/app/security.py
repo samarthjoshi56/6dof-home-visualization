@@ -4,9 +4,10 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 JWT_SECRET = os.getenv("JWT_SECRET", "")
+PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
+if PRODUCTION and (len(JWT_SECRET) < 32 or "replace-with" in JWT_SECRET.lower() or "change-this" in JWT_SECRET.lower()):
+    raise RuntimeError("Set JWT_SECRET to a unique random value of at least 32 characters in production")
 if len(JWT_SECRET) < 32:
-    if os.getenv("ENVIRONMENT", "development") == "production":
-        raise RuntimeError("JWT_SECRET must contain at least 32 characters in production")
     JWT_SECRET = "local-development-only-change-this-secret-before-deployment"
 JWT_ALGORITHM = "HS256"
 TOKEN_TTL_SECONDS = int(os.getenv("TOKEN_TTL_SECONDS", "86400"))
