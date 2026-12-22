@@ -1,5 +1,10 @@
 package com.sixdof.home.capture
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.core.app.ActivityCompat
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,11 +26,11 @@ import java.util.UUID
 @Composable
 fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit) {
  val context=LocalContext.current;val owner=LocalLifecycleOwner.current;val scope=rememberCoroutineScope()
- var allowed by remember{mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)}
+ var allowed by remember{mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)}\n var permanentlyDenied by remember{mutableStateOf(false)}
  var camera by remember{mutableStateOf<ImageCapture?>(null)};var count by remember{mutableIntStateOf(0)}
  var message by remember{mutableStateOf("Capture every wall with 60–80% overlap. Move slowly.")}
  val id=remember{UUID.randomUUID().toString()};val folder=remember{repo.scanDirectory(id)};val motion=remember{MotionRecorder(context)}
- val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){allowed=it}
+ val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->\n  allowed=granted\n  val activity=context as? Activity\n  permanentlyDenied=!granted&&activity!=null&&!ActivityCompat.shouldShowRequestPermissionRationale(activity,Manifest.permission.CAMERA)\n }
  LaunchedEffect(Unit){if(!allowed)request.launch(Manifest.permission.CAMERA)}
  DisposableEffect(Unit){onDispose{motion.stop()}}
  Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -56,7 +61,12 @@ fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit)
    }){Text("Save scan")}
   }else{
    Text("Camera access is required to scan a room.")
-   Button(onClick={request.launch(Manifest.permission.CAMERA)}){Text("Grant camera permission")}
+   Button(onClick={
+    if(permanentlyDenied){
+     val intent=Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",context.packageName,null))
+     context.startActivity(intent)
+    }else request.launch(Manifest.permission.CAMERA)
+   }){Text(if(permanentlyDenied)"Open app settings" else "Grant camera permission")}
   }
  }
 }
