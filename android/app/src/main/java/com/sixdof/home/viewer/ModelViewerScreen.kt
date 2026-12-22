@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.filament.utils.ModelViewer
+import com.google.android.filament.utils.ModelViewer\nimport com.google.android.filament.utils.Float3
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -28,7 +28,7 @@ fun ModelViewerScreen(file:File,onBack:()->Unit){
    SurfaceView(context).also{surface->
     val model=ModelViewer(surface,manipulator=null);renderer=model
     surface.post{
-     try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()));model.transformToUnitCube()}
+     try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()));model.transformToUnitCube(Float3(0f,0f,0f))}
      catch(e:Exception){error=e.message?: "Could not load GLB"}
     }
     val choreographer=Choreographer.getInstance()
