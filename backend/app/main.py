@@ -9,8 +9,23 @@ from .storage import DATA, connect, init_db
 from .security import current_user, hash_password, verify_password, issue_token
 
 LIMIT = int(os.getenv("MAX_UPLOAD_MB", "2048")) * 1024 * 1024
-app = FastAPI(title="HomeCapture Reconstruction API", version="2.0.0")
+PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
+app = FastAPI(title="HomeCapture Reconstruction API", version="2.0.0",
+              docs_url=None if PRODUCTION else "/docs",
+              redoc_url=None if PRODUCTION else "/redoc",
+              openapi_url=None if PRODUCTION else "/openapi.json")
 stop_worker = Event()
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith(("/auth", "/v1")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 class Credentials(BaseModel):
     email: EmailStr
