@@ -104,12 +104,20 @@ def health():
     return {"status":"ok","service":"homecapture-api"}
 
 @app.post("/auth/register", status_code=201)
-def register(body: Credentials):
+def register(body: Credentials, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    with connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE attempted_at < ?", (now-900,))
+        attempts = db.execute("SELECT COUNT(*) AS n FROM auth_attempts WHERE ip=? AND attempted_at>=?", (ip,now-900)).fetchone()["n"]
+        if attempts >= 10:
+            raise HTTPException(429,"Too many authentication attempts. Try again in 15 minutes.")
+        db.execute("INSERT INTO auth_attempts(ip,attempted_at) VALUES(?,?)",(ip,now))
     user_id = str(uuid.uuid4())
     try:
         with connect() as db:
             db.execute("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)",
-                       (user_id, body.email.lower(), hash_password(body.password), time.time()))
+                       (user_id, body.email.lower(), hash_password(body.password), now))
     except Exception:
         raise HTTPException(409, "An account with this email already exists")
     return {"access_token":issue_token(user_id),"token_type":"bearer","expires_in":86400}
