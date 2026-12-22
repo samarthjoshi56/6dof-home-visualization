@@ -1,7 +1,7 @@
 import os, shutil, time, uuid, zipfile
 from pathlib import Path
 from threading import Event, Thread
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field
 from .pipeline import reconstruct
@@ -100,8 +100,15 @@ def register(body: Credentials):
     return {"access_token":issue_token(user_id),"token_type":"bearer","expires_in":86400}
 
 @app.post("/auth/login")
-def login(body: Credentials):
+def login(body: Credentials, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
     with connect() as db:
+        db.execute("DELETE FROM auth_attempts WHERE attempted_at < ?", (now-900,))
+        attempts = db.execute("SELECT COUNT(*) AS n FROM auth_attempts WHERE ip=? AND attempted_at>=?", (ip,now-900)).fetchone()["n"]
+        if attempts >= 10:
+            raise HTTPException(429,"Too many login attempts. Try again in 15 minutes.")
+        db.execute("INSERT INTO auth_attempts(ip,attempted_at) VALUES(?,?)",(ip,now))
         user = db.execute("SELECT id,password_hash FROM users WHERE email=?", (body.email.lower(),)).fetchone()
     if user is None or not verify_password(body.password,user["password_hash"]):
         raise HTTPException(401,"Invalid email or password")
@@ -110,6 +117,12 @@ def login(body: Credentials):
 @app.post("/v1/reconstructions", status_code=202)
 async def create(scan_id: str = Form(...), archive: UploadFile = File(...), user_id: str = Depends(current_user)):
     if not scan_id or len(scan_id)>128: raise HTTPException(400,"Invalid scan_id")
+    now=time.time()
+    with connect() as db:
+        active=db.execute("SELECT COUNT(*) AS n FROM jobs WHERE owner_id=? AND status IN ('queued','processing')",(user_id,)).fetchone()["n"]
+        daily=db.execute("SELECT COUNT(*) AS n FROM jobs WHERE owner_id=? AND created_at>=?",(user_id,now-86400)).fetchone()["n"]
+    if active>=2: raise HTTPException(429,"You already have two active reconstructions.")
+    if daily>=10: raise HTTPException(429,"Daily reconstruction limit reached.")
     job_id=str(uuid.uuid4()); root=DATA/job_id; root.mkdir(parents=True)
     path=root/"upload.zip"; size=0
     try:
@@ -122,7 +135,6 @@ async def create(scan_id: str = Form(...), archive: UploadFile = File(...), user
             if z.testzip() is not None: raise HTTPException(400,"Invalid ZIP archive")
     except Exception:
         shutil.rmtree(root,ignore_errors=True); raise
-    now=time.time()
     with connect() as db:
         db.execute("INSERT INTO jobs(id,owner_id,scan_id,root,status,stage,progress,message,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
                    (job_id,user_id,scan_id,str(root),"queued","QUEUED",0,"Waiting for reconstruction worker",now,now))
