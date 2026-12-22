@@ -5,5 +5,7 @@ services:
     environment:
       DATA_ROOT: /data
       MAX_UPLOAD_MB: "2048"
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
     volumes: ["./data:/data"]
     restart: unless-stopped
