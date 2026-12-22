@@ -24,6 +24,10 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users(
           id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,created_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS auth_attempts(
+          ip TEXT NOT NULL, attempted_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS auth_attempts_ip_time ON auth_attempts(ip,attempted_at);
         CREATE TABLE IF NOT EXISTS jobs(
           id TEXT PRIMARY KEY,owner_id TEXT NOT NULL REFERENCES users(id),scan_id TEXT NOT NULL,
           root TEXT NOT NULL,status TEXT NOT NULL,stage TEXT NOT NULL,progress INTEGER NOT NULL,
