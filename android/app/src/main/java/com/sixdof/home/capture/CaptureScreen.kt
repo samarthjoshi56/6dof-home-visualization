@@ -42,7 +42,7 @@ fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit)
  Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(onClick=onBack){Text("Back")};Text("Room capture");Text("$count frames")}
   if(allowed){
-   AndroidView(Modifier.weight(1f).fillMaxWidth(),factory={ctx->
+   AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
     val view=PreviewView(ctx);val future=ProcessCameraProvider.getInstance(ctx)
     future.addListener({
      val provider=future.get()
