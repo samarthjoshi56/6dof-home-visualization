@@ -8,13 +8,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.filament.utils.ModelViewer\nimport com.google.android.filament.utils.Float3
+import com.google.android.filament.utils.ModelViewer
 import java.io.File
 import java.nio.ByteBuffer
 
 @Composable
-fun ModelViewerScreen(file:File,onBack:()->Unit){
- val controller=remember{SixDofController()}
+fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit){
+ val collision=remember(collisionFile){collisionFile?.takeIf{it.isFile}?.let{runCatching{CollisionMesh(it)}.getOrNull()}}
+ val controller=remember(collision){SixDofController(collision)}
  var error by remember{mutableStateOf<String?>(null)}
  var renderer by remember{mutableStateOf<ModelViewer?>(null)}
  DisposableEffect(Unit){onDispose{renderer?.destroy()}}
@@ -26,11 +27,8 @@ fun ModelViewerScreen(file:File,onBack:()->Unit){
    detectDragGestures{change,drag->change.consume();controller.rotate(drag.x,drag.y)}
   },factory={context->
    SurfaceView(context).also{surface->
-    val model=ModelViewer(surface,manipulator=null);renderer=model
-    surface.post{
-     try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()));model.transformToUnitCube(Float3(0f,0f,0f))}
-     catch(e:Exception){error=e.message?: "Could not load GLB"}
-    }
+    val model=ModelViewer(surface);renderer=model
+    surface.post{try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()))}catch(e:Exception){error=e.message?:"Could not load GLB"}}
     val choreographer=Choreographer.getInstance()
     val frame=object:Choreographer.FrameCallback{
      override fun doFrame(time:Long){
@@ -59,7 +57,7 @@ fun ModelViewerScreen(file:File,onBack:()->Unit){
    Button(onClick={controller.roll(-.12f)}){Text("Roll -")}
    Button(onClick={controller.roll(.12f)}){Text("Roll +")}
   }
-  Text("Drag to rotate. Buttons move along X, Y and Z.",Modifier.padding(12.dp),style=MaterialTheme.typography.bodySmall)
+  Text(if(collision!=null)"Drag to rotate. Movement stops at reconstructed mesh surfaces." else "Collision mesh unavailable. Movement uses navigation limits.",Modifier.padding(12.dp),style=MaterialTheme.typography.bodySmall)
   error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
  }
 }
