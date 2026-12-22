@@ -7,6 +7,8 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,7 +16,7 @@ jobs:
           python-version: "3.11"
       - run: pip install -r backend/requirements-dev.txt
       - run: python -m compileall -q backend/app
-      - run: cd backend && pytest -q
+      - run: pytest -q backend/tests
   android:
     runs-on: ubuntu-latest
     steps:
@@ -24,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
