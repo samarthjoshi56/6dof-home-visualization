@@ -1,22 +1,14 @@
 # 6DOF Home Visualization
 
-Android-first house capture, 3D reconstruction, and six-degree-of-freedom exploration.
-
-## Architecture
-
-- Android: Kotlin, Jetpack Compose, CameraX, Room, DataStore, Android motion sensors.
-- Reconstruction service: FastAPI, FFmpeg, COLMAP, OpenMVS (optional textured-mesh stage).
-- Mobile viewer: Filament glTF/GLB renderer with touch-driven 6DOF camera navigation and collision bounds.
-- Capture is offline-first. Reconstruction is a separate, explicitly configured service because dense reconstruction is not practical on most phones.
-
-## Important constraints
-
-A phone-only 6DOF viewer uses touch controls to translate the virtual camera and rotate its view. It does not require a headset or AR session. Camera poses are estimated from image sequences by COLMAP; IMU samples are retained as auxiliary capture metadata. The app does not claim metric accuracy unless a scale reference is supplied.
+Android-first house capture, 3D reconstruction and phone-only 6DOF exploration.
 
 ## Modules
+- android/: Kotlin, Jetpack Compose, CameraX, Room, local scan capture, HTTPS upload and Filament GLB viewer.
+- backend/: FastAPI reconstruction API, COLMAP structure-from-motion and dense stereo, Open3D mesh reconstruction and GLB export.
+- docs/: architecture, capture instructions, API contract, build notes and privacy constraints.
 
-- `android/`: Android application.
-- `backend/`: asynchronous reconstruction API and worker pipeline.
-- `docs/`: architecture, capture protocol, API contract, privacy and build instructions.
+## Build
+See docs/BUILDING.md. Android Studio, JDK 17 and Android SDK 35 are required. Dense reconstruction requires a CUDA-capable COLMAP build and a GPU-capable server.
 
-See `docs/ARCHITECTURE.md` and `docs/BUILDING.md`.
+## Known limits
+COLMAP camera poses are not metric by default. The current mesh is a coloured reconstruction, not a UV-textured architectural model. The viewer supports touch-driven translation and rotation but uses a navigation envelope rather than mesh-based collision. Backend job state is in memory and the API is not public-deployment ready. See docs/ARCHITECTURE.md.
