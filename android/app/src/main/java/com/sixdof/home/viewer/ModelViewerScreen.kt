@@ -51,7 +51,7 @@ fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:
     }
    },factory={context->
    SurfaceView(context).also{surface->
-    val model=ModelViewer(surface);renderer=model
+    val model=ModelViewer(surface,manipulator=null);renderer=model
     surface.post{try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()))}catch(e:Exception){error=e.message?:"Could not load GLB"}}
     val choreographer=Choreographer.getInstance()
     val frame=object:Choreographer.FrameCallback{
