@@ -84,8 +84,9 @@ class ScanTransfer(private val appFiles:File){
     target.outputStream().use{response.body!!.byteStream().copyTo(it)}
    }
   }
-  val model=File(appFiles,jobId+".glb")
-  val collision=File(appFiles,jobId+".collision.bin")
+  val suffix=System.currentTimeMillis().toString()
+  val model=File(appFiles,jobId+"_calibrated_"+suffix+".glb")
+  val collision=File(appFiles,jobId+"_calibrated_"+suffix+".collision.bin")
   fetch("model",model);fetch("collision",collision)
   ReconstructionFiles(model,collision,jobId)
  }
