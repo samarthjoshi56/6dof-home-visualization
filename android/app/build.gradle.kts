@@ -30,4 +30,5 @@ dependencies {
  implementation("com.google.android.filament:gltfio-android:1.56.0")
  implementation("com.google.android.filament:filament-utils-android:1.56.0")
  implementation("com.squareup.okhttp3:okhttp:4.12.0")
+ testImplementation("junit:junit:4.13.2")
 }
