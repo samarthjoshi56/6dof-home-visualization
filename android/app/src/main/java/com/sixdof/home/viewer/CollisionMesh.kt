@@ -1,0 +1,50 @@
+package com.sixdof.home.viewer
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+
+class CollisionMesh(file:File){
+ private val data=file.readBytes()
+ private val count=data.size/36
+ private val values=FloatArray(data.size/4){i->
+  val j=i*4
+  java.nio.ByteBuffer.wrap(data,j,4).order(java.nio.ByteOrder.LITTLE_ENDIAN).float
+ }
+ fun intersects(x:Float,y:Float,z:Float,r:Float):Boolean{
+  val rr=r*r
+  for(i in 0 until count){
+   val o=i*9
+   val ax=values[o];val ay=values[o+1];val az=values[o+2]
+   val bx=values[o+3];val by=values[o+4];val bz=values[o+5]
+   val cx=values[o+6];val cy=values[o+7];val cz=values[o+8]
+   if(x<min(ax,min(bx,cx))-r||x>max(ax,max(bx,cx))+r||
+      y<min(ay,min(by,cy))-r||y>max(ay,max(by,cy))+r||
+      z<min(az,min(bz,cz))-r||z>max(az,max(bz,cz))+r) continue
+   if(distanceSquared(x,y,z,ax,ay,az,bx,by,bz,cx,cy,cz)<rr)return true
+  }
+  return false
+ }
+ private fun distanceSquared(px:Float,py:Float,pz:Float,ax:Float,ay:Float,az:Float,bx:Float,by:Float,bz:Float,cx:Float,cy:Float,cz:Float):Float{
+  val abx=bx-ax;val aby=by-ay;val abz=bz-az
+  val acx=cx-ax;val acy=cy-ay;val acz=cz-az
+  val apx=px-ax;val apy=py-ay;val apz=pz-az
+  val d1=abx*apx+aby*apy+abz*apz;val d2=acx*apx+acy*apy+acz*apz
+  if(d1<=0f&&d2<=0f)return apx*apx+apy*apy+apz*apz
+  val bpx=px-bx;val bpy=py-by;val bpz=pz-bz
+  val d3=abx*bpx+aby*bpy+abz*bpz;val d4=acx*bpx+acy*bpy+acz*bpz
+  if(d3>=0f&&d4<=d3)return bpx*bpx+bpy*bpy+bpz*bpz
+  val vc=d1*d4-d3*d2
+  if(vc<=0f&&d1>=0f&&d3<=0f){val v=d1/(d1-d3);val qx=ax+v*abx;val qy=ay+v*aby;val qz=az+v*abz;return sq(px-qx)+sq(py-qy)+sq(pz-qz)}
+  val cpx=px-cx;val cpy=py-cy;val cpz=pz-cz
+  val d5=abx*cpx+aby*cpy+abz*cpz;val d6=acx*cpx+acy*cpy+acz*cpz
+  if(d6>=0f&&d5<=d6)return cpx*cpx+cpy*cpy+cpz*cpz
+  val vb=d5*d2-d1*d6
+  if(vb<=0f&&d2>=0f&&d6<=0f){val w=d2/(d2-d6);val qx=ax+w*acx;val qy=ay+w*acy;val qz=az+w*acz;return sq(px-qx)+sq(py-qy)+sq(pz-qz)}
+  val va=d3*d6-d5*d4
+  if(va<=0f&&(d4-d3)>=0f&&(d5-d6)>=0f){val w=(d4-d3)/((d4-d3)+(d5-d6));val qx=bx+w*(cx-bx);val qy=by+w*(cy-by);val qz=bz+w*(cz-bz);return sq(px-qx)+sq(py-qy)+sq(pz-qz)}
+  val denom=1f/(va+vb+vc);val v=vb*denom;val w=vc*denom
+  val qx=ax+abx*v+acx*w;val qy=ay+aby*v+acy*w;val qz=az+abz*v+acz*w
+  return sq(px-qx)+sq(py-qy)+sq(pz-qz)
+ }
+ private fun sq(v:Float)=v*v
+}
