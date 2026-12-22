@@ -31,7 +31,7 @@ fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
    TextButton(onClick=onBack){Text("Back")};Text("6DOF viewer",style=MaterialTheme.typography.titleMedium)
   }
-  AndroidView(Modifier.weight(1f).fillMaxWidth()
+  AndroidView(modifier=Modifier.weight(1f).fillMaxWidth()
    .pointerInput(Unit){detectDragGestures{change,drag->change.consume();controller.rotate(drag.x,drag.y)}}
    .pointerInput(calibrationMode,collision){
     detectTapGestures{offset->
