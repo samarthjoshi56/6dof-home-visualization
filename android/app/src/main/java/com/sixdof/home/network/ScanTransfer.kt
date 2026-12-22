@@ -18,7 +18,7 @@ class ScanTransfer(private val appFiles:File) {
  private val client=OkHttpClient.Builder().connectTimeout(30,TimeUnit.SECONDS).readTimeout(30,TimeUnit.MINUTES).build()
  suspend fun reconstruct(scanId:String,scanDirectory:File,baseUrl:String,onProgress:(String)->Unit):File=withContext(Dispatchers.IO){
   val base=baseUrl.trim().trimEnd('/')
-  require(base.startsWith("https://")||base.startsWith("http://")){"Enter a valid backend URL"}
+  require(base.startsWith("https://")){"Use an HTTPS backend URL. Cleartext HTTP is disabled for app security."}
   val zip=File(appFiles,scanId+".zip")
   ZipOutputStream(zip.outputStream().buffered()).use{out->
    scanDirectory.listFiles()?.filter{it.isFile}?.forEach{file->
