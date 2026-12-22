@@ -1,14 +1,26 @@
 # 6DOF Home Visualization
 
-Android-first house capture, 3D reconstruction and phone-only 6DOF exploration.
+Android house capture, photogrammetric reconstruction and 6DOF exploration.
 
-## Modules
-- android/: Kotlin, Jetpack Compose, CameraX, Room, local scan capture, HTTPS upload and Filament GLB viewer.
-- backend/: FastAPI reconstruction API, COLMAP structure-from-motion and dense stereo, Open3D mesh reconstruction and GLB export.
-- docs/: architecture, capture instructions, API contract, build notes and privacy constraints.
+## Capabilities
+- Android camera permission and CameraX capture.
+- Local house, room and scan management.
+- Accelerometer, gyroscope and rotation-vector capture.
+- Account registration and JWT sign-in.
+- Persistent reconstruction job records and restart recovery.
+- COLMAP structure-from-motion and dense multi-view stereo.
+- Poisson surface reconstruction, mesh simplification and UV texture atlas generation.
+- Textured GLB output and mobile collision triangle export.
+- Two-point metric scale calibration.
+- Filament model viewer with translation, rotation and triangle collision.
+
+## Components
+- android/: Kotlin, Jetpack Compose, CameraX, Room, OkHttp and Filament.
+- backend/: FastAPI, SQLite, JWT, COLMAP, Open3D, trimesh and Pillow.
+- docs/: build, deployment, capture and architecture notes.
 
 ## Build
-See docs/BUILDING.md. Android Studio, JDK 17 and Android SDK 35 are required. Dense reconstruction requires a CUDA-capable COLMAP build and a GPU-capable server.
+See docs/BUILDING.md. Dense reconstruction requires a compatible CUDA-enabled COLMAP installation and a GPU-capable host.
 
-## Known limits
-COLMAP camera poses are not metric by default. The current mesh is a coloured reconstruction, not a UV-textured architectural model. The viewer supports touch-driven translation and rotation but uses a navigation envelope rather than mesh-based collision. Backend job state is in memory and the API is not public-deployment ready. See docs/ARCHITECTURE.md.
+## Accuracy and safety
+The model only contains surfaces supported by captured images. Texture quality depends on image overlap, focus, exposure and lighting. Metric scale depends on two accurately selected points and a correct physical measurement. Collision quality depends on mesh completeness. Do not treat the model as a certified architectural survey.
