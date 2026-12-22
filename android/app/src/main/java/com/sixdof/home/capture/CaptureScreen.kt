@@ -47,8 +47,9 @@ fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit)
     future.addListener({
      val provider=future.get()
      val preview=Preview.Builder().build().also{it.surfaceProvider=view.surfaceProvider}
-     camera=ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
-     provider.unbindAll();provider.bindToLifecycle(owner,CameraSelector.DEFAULT_BACK_CAMERA,preview,camera)
+     val imageCapture=ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
+     camera=imageCapture
+     provider.unbindAll();provider.bindToLifecycle(owner,CameraSelector.DEFAULT_BACK_CAMERA,preview,imageCapture)
      motion.start(File(folder,"motion.json"))
     },ContextCompat.getMainExecutor(ctx));view
    })
