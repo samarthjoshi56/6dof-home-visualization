@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.sixdof.home.capture.CaptureScreen
 import com.sixdof.home.data.Repository
 import com.sixdof.home.network.AuthClient
@@ -68,7 +69,7 @@ fun HomeApp(repo:Repository){
    Text("Capture rooms, build textured 3D models and explore them in 6DOF.")
    OutlinedTextField(serverUrl,{serverUrl=it},label={Text("HTTPS reconstruction API")},modifier=Modifier.fillMaxWidth())
    OutlinedTextField(email,{email=it},label={Text("Email")},modifier=Modifier.fillMaxWidth())
-   OutlinedTextField(password,{password=it},label={Text("Password (10+ characters)")},modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(password,{password=it},label={Text("Password (10+ characters)")},modifier=Modifier.fillMaxWidth(),visualTransformation=PasswordVisualTransformation())
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
     Button(onClick={scope.launch{runCatching{auth.authenticate(serverUrl,email,password,true)}.onSuccess{token=it;authMessage="Account created and signed in"}.onFailure{authMessage=it.message?:"Registration failed"}}}){Text("Create account")}
     OutlinedButton(onClick={scope.launch{runCatching{auth.authenticate(serverUrl,email,password,false)}.onSuccess{token=it;authMessage="Signed in"}.onFailure{authMessage=it.message?:"Login failed"}}}){Text("Sign in")}
