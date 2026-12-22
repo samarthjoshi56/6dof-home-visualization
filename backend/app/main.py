@@ -27,7 +27,13 @@ def process(job):
         archive = root / "upload.zip"
         with zipfile.ZipFile(archive) as z:
             base = (root / "input").resolve()
-            for item in z.infolist():
+            members = z.infolist()
+            if len(members) > 50000:
+                raise ValueError("Archive contains too many files")
+            expanded = sum(item.file_size for item in members)
+            if expanded > 20 * 1024 * 1024 * 1024:
+                raise ValueError("Archive expands beyond the 20 GB processing limit")
+            for item in members:
                 target = (base / item.filename).resolve()
                 if base not in target.parents and target != base:
                     raise ValueError("Unsafe ZIP entry")
