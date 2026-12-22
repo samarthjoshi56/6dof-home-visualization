@@ -1,0 +1,9 @@
+services:
+  reconstruction:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATA_ROOT: /data
+      MAX_UPLOAD_MB: "2048"
+    volumes: ["./data:/data"]
+    restart: unless-stopped
