@@ -1,0 +1,62 @@
+package com.sixdof.home.capture
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.*
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.sixdof.home.data.Repository
+import com.sixdof.home.data.Scan
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.UUID
+@Composable
+fun CaptureScreen(roomId:String,repo:Repository,onDone:()->Unit,onBack:()->Unit) {
+ val context=LocalContext.current;val owner=LocalLifecycleOwner.current;val scope=rememberCoroutineScope()
+ var allowed by remember{mutableStateOf(ContextCompat.checkSelfPermission(context,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)}
+ var camera by remember{mutableStateOf<ImageCapture?>(null)};var count by remember{mutableIntStateOf(0)}
+ var message by remember{mutableStateOf("Capture every wall with 60–80% overlap. Move slowly.")}
+ val id=remember{UUID.randomUUID().toString()};val folder=remember{repo.scanDirectory(id)};val motion=remember{MotionRecorder(context)}
+ val request=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){allowed=it}
+ LaunchedEffect(Unit){if(!allowed)request.launch(Manifest.permission.CAMERA)}
+ DisposableEffect(Unit){onDispose{motion.stop()}}
+ Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(onClick=onBack){Text("Back")};Text("Room capture");Text("$count frames")}
+  if(allowed){
+   AndroidView(Modifier.weight(1f).fillMaxWidth(),factory={ctx->
+    val view=PreviewView(ctx);val future=ProcessCameraProvider.getInstance(ctx)
+    future.addListener({
+     val provider=future.get()
+     val preview=Preview.Builder().build().also{it.surfaceProvider=view.surfaceProvider}
+     camera=ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
+     provider.unbindAll();provider.bindToLifecycle(owner,CameraSelector.DEFAULT_BACK_CAMERA,preview,camera)
+     motion.start(File(folder,"motion.json"))
+    },ContextCompat.getMainExecutor(ctx));view
+   })
+   Text(message,style=MaterialTheme.typography.bodySmall)
+   Button(Modifier.fillMaxWidth(),onClick={
+    val useCase=camera?:return@Button
+    val image=File(folder,"frame_"+count.toString().padStart(5,'0')+".jpg")
+    useCase.takePicture(ImageCapture.OutputFileOptions.Builder(image).build(),ContextCompat.getMainExecutor(context),object:ImageCapture.OnImageSavedCallback{
+     override fun onImageSaved(result:ImageCapture.OutputFileResults){count++;message="Frame saved. Capture the next overlapping view."}
+     override fun onError(error:ImageCaptureException){message="Camera error: "+error.message}
+    })
+   }){Text("Capture photo")}
+   Button(Modifier.fillMaxWidth(),onClick={
+    if(count<12){message="Capture at least 12 images before saving.";return@Button}
+    motion.stop();scope.launch{repo.dao.putScan(Scan(id,roomId,folder.absolutePath,count));onDone()}
+   }){Text("Save scan")}
+  }else{
+   Text("Camera access is required to scan a room.")
+   Button(onClick={request.launch(Manifest.permission.CAMERA)}){Text("Grant camera permission")}
+  }
+ }
+}
