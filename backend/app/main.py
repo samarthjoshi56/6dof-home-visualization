@@ -174,6 +174,15 @@ def model(job_id: str,user_id: str=Depends(current_user)):
     if not file.is_file(): raise HTTPException(404,"Model file is missing")
     return FileResponse(file,media_type="model/gltf-binary",filename="model.glb")
 
+@app.get("/v1/reconstructions/{job_id}/quality")
+def quality(job_id: str,user_id: str=Depends(current_user)):
+    row=owned_job(job_id,user_id)
+    report=Path(row["root"])/"quality_report.json"
+    if row["status"]!="complete" or not report.is_file():
+        raise HTTPException(404,"Quality report is not ready")
+    import json
+    return json.loads(report.read_text())
+
 @app.get("/v1/reconstructions/{job_id}/collision")
 def collision(job_id: str,user_id: str=Depends(current_user)):
     row=owned_job(job_id,user_id)
