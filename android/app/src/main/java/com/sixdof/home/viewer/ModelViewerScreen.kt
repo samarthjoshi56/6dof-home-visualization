@@ -43,7 +43,7 @@ fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:
       val nx=2f*offset.x/size.width-1f;val ny=1f-2f*offset.y/size.height
       val aspect=size.width.toFloat()/size.height.coerceAtLeast(1)
       val t=tan(Math.toRadians(22.5).toFloat())
-      val ray=norm(f.x+right.x*nx*t*aspect-up.x*ny*t,f.y+right.y*nx*t*aspect-up.y*ny*t,f.z+right.z*nx*t*aspect-up.z*ny*t)
+      val ray=norm(f.x+right.x*nx*t*aspect+up.x*ny*t,f.y+right.y*nx*t*aspect+up.y*ny*t,f.z+right.z*nx*t*aspect+up.z*ny*t)
       val hit=collision.raycast(p.x,p.y,p.z,ray.x,ray.y,ray.z)
       if(hit!=null){if(pointA==null||pointB!=null){pointA=hit;pointB=null;calibrationMessage="Point A selected"}else{pointB=hit;calibrationMessage="Point B selected. Enter the real distance."}}
       else calibrationMessage="No surface hit. Tap a visible reconstructed surface."
