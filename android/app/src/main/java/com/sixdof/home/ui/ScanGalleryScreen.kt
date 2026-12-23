@@ -1,5 +1,6 @@
 package com.sixdof.home.ui
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -10,21 +11,39 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.sixdof.home.data.Scan
+import com.sixdof.home.reconstruction.ReconstructionClient
+import com.sixdof.home.reconstruction.ReconstructedModel
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanGalleryScreen(scan: Scan, onBack: () -> Unit) {
+fun ScanGalleryScreen(
+    scan: Scan,
+    onBack: () -> Unit,
+    onOpenModel: (File, File?) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val photos = remember(scan.id) {
         File(scan.directory).listFiles()
             ?.filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
             ?.sortedBy { it.name }
             .orEmpty()
     }
+    var showReconstructionDialog by remember { mutableStateOf(false) }
+    var serverUrl by remember { mutableStateOf(ReconstructionClient.savedBaseUrl(context)) }
+    var email by remember { mutableStateOf(ReconstructionClient.savedEmail(context)) }
+    var password by remember { mutableStateOf("") }
+    var reconstructing by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var progressMessage by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -45,13 +64,122 @@ fun ScanGalleryScreen(scan: Scan, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    Text("${photos.size} captured photos", style = MaterialTheme.typography.titleMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${photos.size} captured photos", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Create a textured 3D model from these photos. This step uses a remote COLMAP reconstruction server.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Button(
+                            onClick = { showReconstructionDialog = true },
+                            enabled = !reconstructing && photos.size >= 12,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (reconstructing) "Reconstructing…" else "Create 3D model")
+                        }
+                        if (photos.size < 12) {
+                            Text("Capture at least 12 photos before reconstruction.", color = MaterialTheme.colorScheme.error)
+                        }
+                        if (reconstructing) {
+                            LinearProgressIndicator(
+                                progress = { progress / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("$progress% · $progressMessage", style = MaterialTheme.typography.bodySmall)
+                        }
+                        errorMessage?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
                 items(photos, key = { it.absolutePath }) { photo ->
                     ScanPhoto(photo)
                 }
             }
         }
+    }
+
+    if (showReconstructionDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!reconstructing) showReconstructionDialog = false },
+            title = { Text("Create a 3D model") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Enter your HTTPS reconstruction server. The server runs COLMAP and returns a textured GLB.")
+                    OutlinedTextField(
+                        value = serverUrl,
+                        onValueChange = { serverUrl = it },
+                        label = { Text("Server URL") },
+                        placeholder = { Text("https://your-server.example.com") },
+                        singleLine = true,
+                        enabled = !reconstructing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        enabled = !reconstructing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("Password (10+ characters)") },
+                        singleLine = true,
+                        enabled = !reconstructing,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Your password is not saved. The app stores only the server address and a short-lived access token.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !reconstructing && serverUrl.startsWith("https://") &&
+                        email.contains("@") && password.length >= 10,
+                    onClick = {
+                        showReconstructionDialog = false
+                        reconstructing = true
+                        progress = 0
+                        progressMessage = "Starting"
+                        errorMessage = null
+                        scope.launch {
+                            val result = runCatching {
+                                ReconstructionClient.reconstruct(
+                                    context = context,
+                                    scanId = scan.id,
+                                    scanDirectory = File(scan.directory),
+                                    baseUrlInput = serverUrl,
+                                    emailInput = email,
+                                    passwordInput = password
+                                ) { value, message ->
+                                    scope.launch {
+                                        progress = value
+                                        progressMessage = message
+                                    }
+                                }
+                            }
+                            reconstructing = false
+                            result.onSuccess { model ->
+                                password = ""
+                                onOpenModel(model.model, model.collision)
+                            }.onFailure {
+                                errorMessage = it.message ?: "3D reconstruction failed."
+                            }
+                        }
+                    }
+                ) { Text("Start reconstruction") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReconstructionDialog = false }, enabled = !reconstructing) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
