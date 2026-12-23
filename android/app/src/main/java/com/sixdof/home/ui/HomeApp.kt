@@ -30,6 +30,7 @@ fun HomeApp(repo: Repository) {
     var selectedHouseId by remember { mutableStateOf<String?>(null) }
     var activeRoomId by remember { mutableStateOf<String?>(null) }
     var modelFile by remember { mutableStateOf<File?>(null) }
+    var activeScan by remember { mutableStateOf<Scan?>(null) }
     var status by remember { mutableStateOf("") }
     var showHouseDialog by remember { mutableStateOf(false) }
     var showRoomDialog by remember { mutableStateOf(false) }
@@ -57,6 +58,10 @@ fun HomeApp(repo: Repository) {
 
     if (modelFile != null) {
         ModelViewerScreen(modelFile!!, null, onBack = { modelFile = null })
+        return
+    }
+    if (activeScan != null) {
+        ScanGalleryScreen(activeScan!!, onBack = { activeScan = null })
         return
     }
     if (activeRoomId != null) {
@@ -128,7 +133,7 @@ fun HomeApp(repo: Repository) {
                     Text("No rooms yet. Add a room to start capturing.")
                 } else {
                     rooms.forEach { room ->
-                        RoomCard(room = room, repo = repo, onScan = { activeRoomId = room.id })
+                        RoomCard(room = room, repo = repo, onScan = { activeRoomId = room.id }, onOpenScan = { activeScan = it })
                     }
                 }
                 OutlinedButton(onClick = { showRoomDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -187,7 +192,7 @@ fun HomeApp(repo: Repository) {
 }
 
 @Composable
-private fun RoomCard(room: RoomItem, repo: Repository, onScan: () -> Unit) {
+private fun RoomCard(room: RoomItem, repo: Repository, onScan: () -> Unit, onOpenScan: (Scan) -> Unit) {
     val scans by repo.dao.scans(room.id).collectAsState(initial = emptyList())
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,7 +204,7 @@ private fun RoomCard(room: RoomItem, repo: Repository, onScan: () -> Unit) {
                 Button(onClick = onScan) { Text("Scan room") }
             }
             scans.forEach { scan ->
-                ScanRow(scan)
+                ScanRow(scan, onClick = { onOpenScan(scan) })
             }
         }
     }
@@ -212,6 +217,6 @@ private fun ScanRow(scan: Scan) {
             Text("${scan.frameCount} photos", style = MaterialTheme.typography.bodyMedium)
             Text("Saved on this phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         }
-        Text("Captured", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+        Text("View photos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
