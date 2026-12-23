@@ -70,9 +70,10 @@ private fun ScanPhoto(file: File) {
 
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (bitmap != null) {
+            val imageBitmap = bitmap
+            if (imageBitmap != null) {
                 Image(
-                    bitmap = bitmap,
+                    bitmap = imageBitmap,
                     contentDescription = file.name,
                     modifier = Modifier.fillMaxWidth().height(240.dp),
                     contentScale = ContentScale.Fit
