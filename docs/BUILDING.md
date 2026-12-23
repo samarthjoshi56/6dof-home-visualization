@@ -1,28 +1,23 @@
 # Build and deployment
 
-## Android
-Open android/ in Android Studio. Use JDK 17 and Android SDK 35. Gradle 8.9 is required by Android Gradle Plugin 8.7.3. Build :app:assembleDebug and run on a physical Android phone. Camera permission is requested at runtime.
+## Android client
 
-## Backend
-The backend requires a CUDA-capable COLMAP build for dense PatchMatch stereo. Install the Python packages:
-    cd backend
-    pip install -r requirements-reconstruction.txt
-    uvicorn app.main:app --host 0.0.0.0 --port 8000
+Open `android/` in Android Studio. Use JDK 17 and Android SDK 35. Build `:app:assembleDebug`. The app uses Kotlin, Jetpack Compose, CameraX, Room and Filament. It needs the Android INTERNET permission to communicate with the reconstruction API over HTTPS.
 
-The reconstruction pipeline uses COLMAP mesh_texturer. The installed COLMAP binary must include this command and its multi-view texturing dependencies. The container recipe is a baseline; validate the COLMAP build and GPU access on the target host.
+## GPU reconstruction server
 
-## Production configuration
-Set DATA_ROOT to a persistent volume. Set ENVIRONMENT=production and JWT_SECRET to a random secret with at least 32 characters. Do not use the development fallback secret. Terminate TLS at a trusted reverse proxy. Restrict direct access to the application port. Back up the SQLite database and reconstruction files together.
+Follow [backend/DEPLOYMENT.md](../backend/DEPLOYMENT.md). The supported deployment uses the official CUDA-enabled COLMAP Docker image, a Linux NVIDIA GPU host, a persistent data directory, and Caddy for HTTPS. The Android app cannot create a 3D model until a server is deployed and its HTTPS URL is configured in the scan gallery.
 
-The built-in SQLite worker provides durable job state and restart recovery for a single service instance. For multi-instance deployments, replace it with a shared database and distributed queue. Configure per-user quotas and operational monitoring before public launch.
+## End-to-end workflow
 
-## App workflow
-1. Create an account or sign in.
-2. Create a house and room.
-3. Capture overlapping images.
-4. Start reconstruction against the HTTPS API.
-5. Wait for textured GLB and collision mesh downloads.
-6. Open the 6DOF viewer.
-7. Enter scale calibration, tap two visible points, and enter their measured real distance.
+1. Capture at least 12 overlapping photos. Use 40–80 photos for a typical room.
+2. Open the saved scan and select **Create 3D model**.
+3. Enter the server HTTPS URL and account credentials.
+4. The app creates a ZIP archive and uploads it to the API.
+5. The API queues a COLMAP job and reports progress.
+6. The app downloads the textured GLB and collision mesh.
+7. The app opens the model in the Filament viewer.
 
-The viewer supports collision against the reconstructed mesh. Missing or incomplete geometry can still allow movement through unobserved openings. Review every model before using it for measurement or renovation.
+## Validation boundary
+
+GitHub Actions checks Android unit tests, APK assembly, Python syntax, and backend imports. These checks do not prove that COLMAP can reconstruct a particular room or that a GPU host has the required runtime. Validate the server image with real room scans before production use. The resulting geometry and scale are approximate and must not be treated as certified building measurements.
