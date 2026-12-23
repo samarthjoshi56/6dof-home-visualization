@@ -211,8 +211,8 @@ private fun RoomCard(room: RoomItem, repo: Repository, onScan: () -> Unit, onOpe
 }
 
 @Composable
-private fun ScanRow(scan: Scan) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+private fun ScanRow(scan: Scan, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("${scan.frameCount} photos", style = MaterialTheme.typography.bodyMedium)
             Text("Saved on this phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
