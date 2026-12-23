@@ -17,6 +17,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -41,11 +42,11 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
     var permanentlyDenied by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<ImageCapture?>(null) }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    var count by remember { mutableIntStateOf(0) }
+    var count by rememberSaveable(id) { mutableIntStateOf(folder.listFiles()?.count { it.isFile && it.extension.equals("jpg", true) } ?: 0) }
     var capturing by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Walk around the room. Capture each wall from overlapping positions.") }
-    val id = remember { UUID.randomUUID().toString() }
+    val id = rememberSaveable { UUID.randomUUID().toString() }
     val folder = remember { repo.scanDirectory(id) }
     val motion = remember { MotionRecorder(context) }
 
