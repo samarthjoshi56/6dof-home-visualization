@@ -1,6 +1,5 @@
 package com.sixdof.home.ui
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -13,9 +12,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.sixdof.home.data.Scan
 import com.sixdof.home.reconstruction.ReconstructionClient
-import com.sixdof.home.reconstruction.ReconstructedModel
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,6 +31,8 @@ fun ScanGalleryScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val existingModel = remember(scan.id) { File(scan.directory, "reconstructed-model.glb") }
+    val existingCollision = remember(scan.id) { File(scan.directory, "collision.bin") }
     val photos = remember(scan.id) {
         File(scan.directory).listFiles()
             ?.filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
@@ -70,6 +73,12 @@ fun ScanGalleryScreen(
                             "Create a textured 3D model from these photos. This step uses a remote COLMAP reconstruction server.",
                             style = MaterialTheme.typography.bodySmall
                         )
+                        if (existingModel.isFile && existingModel.length() > 1024) {
+                            OutlinedButton(
+                                onClick = { onOpenModel(existingModel, existingCollision.takeIf { it.isFile }) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Open generated 3D model") }
+                        }
                         Button(
                             onClick = { showReconstructionDialog = true },
                             enabled = !reconstructing && photos.size >= 12,
@@ -129,10 +138,12 @@ fun ScanGalleryScreen(
                         label = { Text("Password (10+ characters)") },
                         singleLine = true,
                         enabled = !reconstructing,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Your password is not saved. The app stores only the server address and a short-lived access token.",
+                        "Your password is not saved. The access token is used only for this reconstruction.",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
