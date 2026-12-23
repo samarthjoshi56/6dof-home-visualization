@@ -1,0 +1,24 @@
+# Secrets and local server data
+.env
+.env.*
+!.env.example
+/data/
+/backend/data/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+
+# IDE and OS
+.idea/
+.DS_Store
