@@ -47,7 +47,7 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
     var count by rememberSaveable(id) { mutableIntStateOf(folder.listFiles()?.count { it.isFile && it.extension.equals("jpg", true) } ?: 0) }
     var capturing by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Walk around the room. Capture each wall from overlapping positions.") }
+    var message by remember { mutableStateOf("Walk around the full room. Aim for 40–80 photos with 60–80% overlap. Avoid blur and reflective surfaces.") }
     val motion = remember { MotionRecorder(context) }
 
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -111,7 +111,7 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
                                 provider = cameraProvider
                                 camera = imageCapture
                                 motion.start(File(folder, "motion.json"))
-                                message = "Camera ready. Keep 60–80% overlap between photos."
+                                message = "Camera ready. Aim for 40–80 photos and keep 60–80% overlap."
                             }.onFailure {
                                 message = "Could not start camera: ${it.message ?: "unknown error"}"
                             }

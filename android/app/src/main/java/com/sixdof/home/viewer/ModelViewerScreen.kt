@@ -15,6 +15,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.sqrt
 import kotlin.math.tan
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:((V3,V3,Float)->Unit)?=null){
@@ -22,12 +23,13 @@ fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:
  val controller=remember(collision){SixDofController(collision)}
  var error by remember{mutableStateOf<String?>(null)}
  var renderer by remember{mutableStateOf<ModelViewer?>(null)}
+ val disposed=remember(file.absolutePath){AtomicBoolean(false)}
  var calibrationMode by remember{mutableStateOf(false)}
  var pointA by remember{mutableStateOf<V3?>(null)}
  var pointB by remember{mutableStateOf<V3?>(null)}
  var distance by remember{mutableStateOf("1.0")}
  var calibrationMessage by remember{mutableStateOf("")}
- DisposableEffect(Unit){onDispose{renderer?.destroy()}}
+ DisposableEffect(file.absolutePath){onDispose{disposed.set(true);renderer?.destroy()}}
  Column(Modifier.fillMaxSize()){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
    TextButton(onClick=onBack){Text("Back")};Text("6DOF viewer",style=MaterialTheme.typography.titleMedium)
@@ -53,7 +55,18 @@ fun ModelViewerScreen(file:File,collisionFile:File?,onBack:()->Unit,onCalibrate:
    },factory={context->
    SurfaceView(context).also{surface->
     val model=ModelViewer(surface,manipulator=null);renderer=model
-    surface.post{try{model.loadModelGlb(ByteBuffer.wrap(file.readBytes()))}catch(e:Exception){error=e.message?:"Could not load GLB"}}
+    Thread({
+     val bytes=runCatching {
+      require(file.length()<=512L*1024L*1024L){"This GLB is larger than the 512 MB mobile viewer limit"}
+      file.readBytes()
+     }
+     surface.post{
+      if(!disposed.get()){
+       bytes.onSuccess{data->runCatching{model.loadModelGlb(ByteBuffer.wrap(data))}.onFailure{error=it.message?:"Could not load GLB"}}
+        .onFailure{error=it.message?:"Could not read GLB"}
+      }
+     }
+    },"HomeCapture-GLB-loader").start()
     val choreographer=Choreographer.getInstance()
     val frame=object:Choreographer.FrameCallback{
      override fun doFrame(time:Long){

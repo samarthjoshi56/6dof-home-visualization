@@ -32,6 +32,7 @@ fun HomeApp(repo: Repository) {
     var selectedHouseId by remember { mutableStateOf<String?>(null) }
     var activeRoomId by remember { mutableStateOf<String?>(null) }
     var modelFile by remember { mutableStateOf<File?>(null) }
+    var collisionFile by remember { mutableStateOf<File?>(null) }
     var activeScan by remember { mutableStateOf<Scan?>(null) }
     var status by remember { mutableStateOf("") }
     var showHouseDialog by remember { mutableStateOf(false) }
@@ -55,6 +56,7 @@ fun HomeApp(repo: Repository) {
                         target
                     }
                     modelFile = imported
+                    collisionFile = null
                     status = "3D model imported"
                 }.onFailure { status = it.message ?: "Could not import model" }
             }
@@ -62,11 +64,19 @@ fun HomeApp(repo: Repository) {
     }
 
     if (modelFile != null) {
-        ModelViewerScreen(modelFile!!, null, onBack = { modelFile = null })
+        ModelViewerScreen(modelFile!!, collisionFile, onBack = { modelFile = null; collisionFile = null })
         return
     }
     if (activeScan != null) {
-        ScanGalleryScreen(activeScan!!, onBack = { activeScan = null })
+        ScanGalleryScreen(
+            scan = activeScan!!,
+            onBack = { activeScan = null },
+            onOpenModel = { model, collision ->
+                modelFile = model
+                collisionFile = collision
+                activeScan = null
+            }
+        )
         return
     }
     if (activeRoomId != null) {

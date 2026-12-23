@@ -1,30 +1,36 @@
-# HomeCapture — Android
+# HomeCapture
 
-HomeCapture is an Android app for capturing rooms, organising house scans and exploring 3D models on a phone.
+HomeCapture is an Android room-capture and 3D reconstruction client. It stores camera images locally, sends a selected scan to a GPU-enabled COLMAP server, downloads a textured GLB, and opens that model in the 6DOF viewer.
 
-## Android app features
+## Android workflow
 
-- CameraX live camera preview and high-quality still capture.
-- Runtime camera permission handling.
-- Room-by-room house organisation.
-- Local scan storage with captured photos and motion sensor samples.
-- Minimum capture count and capture progress feedback.
-- GLB model import from Android document picker.
-- Filament-based 3D model viewer.
-- Six-axis movement controls.
-- Optional collision mesh support and metric scale calibration when a compatible model package is available.
-- Adaptive Android launcher icon.
+1. Create a house and room.
+2. Capture at least 12 photos. For a full room, capture 40–80 photos with 60–80% overlap.
+3. Open the saved scan and select **Create 3D model**.
+4. Enter the HTTPS URL of your deployed reconstruction server and your account credentials.
+5. HomeCapture uploads the photos, shows server-side reconstruction progress, downloads the textured GLB and collision data, and opens the model.
+6. You can also import an existing GLB from the device.
 
-## Local-first behaviour
+The app stores the source photos locally. Photogrammetry runs on the remote COLMAP server; it does not run on the phone.
 
-House, room and scan records are stored in the app's local Room database. Captured photos and motion samples are stored in app-private storage. The capture and library screens do not require an account, server URL, network connection or external computer.
+## Reconstruction server
 
-The app currently captures and stores source photos. It does not create a reconstructed GLB model from those photos on the phone. To use the 3D viewer, import an existing GLB file. Reconstruction from captured photos is a separate capability and is not required to use the Android capture and model-viewing features.
+The server uses COLMAP Structure-from-Motion and Multi-View Stereo. It estimates camera poses, builds dense geometry, creates a surface mesh, generates a texture atlas, and exports a GLB model. It also creates collision triangles for the mobile viewer.
 
-## Build
+See [backend deployment instructions](backend/DEPLOYMENT.md). The supported deployment uses a Linux x86_64 host with an NVIDIA GPU, Docker, NVIDIA Container Toolkit, a persistent data volume, and an HTTPS domain. The app does not include a hosted reconstruction service. You must deploy the backend and enter its HTTPS URL in the app.
 
-Open the `android/` directory in Android Studio and build the `app` debug variant. The project uses Kotlin, Jetpack Compose, CameraX, Room and Filament.
+## Build Android
 
-## Accuracy
+Open `android/` in Android Studio, or run:
 
-Photographs and motion sensor samples are source data, not a measured 3D survey. A GLB viewer can only display the geometry included in the imported model. Do not use model dimensions as certified architectural measurements.
+```bash
+gradle -p android :app:testDebugUnitTest :app:assembleDebug
+```
+
+Use JDK 17 and Android SDK 35.
+
+## Scan quality
+
+Photogrammetry requires visual overlap and image detail. Move around the room in a steady loop. Capture corners and wall transitions. Avoid blur, reflective surfaces, glass, moving people, and large blank walls. A scan may fail when too few images register.
+
+The output is an approximate photogrammetry model. It is not a certified architectural survey. The model scale is not guaranteed until calibrated against a known physical distance.
