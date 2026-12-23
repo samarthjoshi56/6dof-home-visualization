@@ -19,9 +19,9 @@ def reconstruct(root: Path, progress) -> Path:
     sparse.mkdir(exist_ok=True)
     progress("FEATURES",8,"Extracting visual features")
     run(["colmap","feature_extractor","--database_path",str(database),"--image_path",str(images),
-         "--ImageReader.single_camera","1","--SiftExtraction.use_gpu","0"])
+         "--ImageReader.single_camera","1","--FeatureExtraction.use_gpu","0"])
     progress("MATCHING",18,"Matching overlapping images")
-    run(["colmap","exhaustive_matcher","--database_path",str(database),"--SiftMatching.use_gpu","0"])
+    run(["colmap","exhaustive_matcher","--database_path",str(database),"--FeatureMatching.use_gpu","0"])
     progress("POSES",35,"Estimating camera poses and sparse geometry")
     run(["colmap","mapper","--database_path",str(database),"--image_path",str(images),"--output_path",str(sparse)])
     models=sorted([p for p in sparse.iterdir() if p.is_dir()])
