@@ -13,6 +13,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.sixdof.home.data.Scan
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,13 +57,15 @@ fun ScanGalleryScreen(scan: Scan, onBack: () -> Unit) {
 
 @Composable
 private fun ScanPhoto(file: File) {
-    val bitmap = remember(file.absolutePath) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
-        val largest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
-        val sample = (largest / 1400).coerceAtLeast(1)
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, file.absolutePath) {
+        value = withContext(Dispatchers.IO) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val largest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+            val sample = (largest / 1400).coerceAtLeast(1)
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+        }
     }
 
     ElevatedCard(Modifier.fillMaxWidth()) {
