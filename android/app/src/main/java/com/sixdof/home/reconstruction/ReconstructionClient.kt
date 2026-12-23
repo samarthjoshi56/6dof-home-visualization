@@ -46,8 +46,6 @@ object ReconstructionClient {
 
         onProgress(2, "Signing in to the reconstruction server")
         val token = authenticate(baseUrl, emailInput.trim(), passwordInput)
-        prefs.edit().putString("token", token).putString("token_base_url", baseUrl)
-            .putString("token_email", emailInput.trim()).apply()
 
         val archive = File(scanDirectory, "reconstruction-upload.zip")
         try {
