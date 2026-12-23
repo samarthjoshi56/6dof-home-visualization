@@ -1,22 +1,30 @@
-# 6DOF Home Visualization
+# HomeCapture — Android
 
-Android-first house capture, 3D reconstruction, and six-degree-of-freedom exploration.
+HomeCapture is an Android app for capturing rooms, organising house scans and exploring 3D models on a phone.
 
-## Architecture
+## Android app features
 
-- Android: Kotlin, Jetpack Compose, CameraX, Room, DataStore, Android motion sensors.
-- Reconstruction service: FastAPI, FFmpeg, COLMAP, OpenMVS (optional textured-mesh stage).
-- Mobile viewer: Filament glTF/GLB renderer with touch-driven 6DOF camera navigation and collision bounds.
-- Capture is offline-first. Reconstruction is a separate, explicitly configured service because dense reconstruction is not practical on most phones.
+- CameraX live camera preview and high-quality still capture.
+- Runtime camera permission handling.
+- Room-by-room house organisation.
+- Local scan storage with captured photos and motion sensor samples.
+- Minimum capture count and capture progress feedback.
+- GLB model import from Android document picker.
+- Filament-based 3D model viewer.
+- Six-axis movement controls.
+- Optional collision mesh support and metric scale calibration when a compatible model package is available.
+- Adaptive Android launcher icon.
 
-## Important constraints
+## Local-first behaviour
 
-A phone-only 6DOF viewer uses touch controls to translate the virtual camera and rotate its view. It does not require a headset or AR session. Camera poses are estimated from image sequences by COLMAP; IMU samples are retained as auxiliary capture metadata. The app does not claim metric accuracy unless a scale reference is supplied.
+House, room and scan records are stored in the app's local Room database. Captured photos and motion samples are stored in app-private storage. The capture and library screens do not require an account, server URL, network connection or external computer.
 
-## Modules
+The app currently captures and stores source photos. It does not create a reconstructed GLB model from those photos on the phone. To use the 3D viewer, import an existing GLB file. Reconstruction from captured photos is a separate capability and is not required to use the Android capture and model-viewing features.
 
-- `android/`: Android application.
-- `backend/`: asynchronous reconstruction API and worker pipeline.
-- `docs/`: architecture, capture protocol, API contract, privacy and build instructions.
+## Build
 
-See `docs/ARCHITECTURE.md` and `docs/BUILDING.md`.
+Open the `android/` directory in Android Studio and build the `app` debug variant. The project uses Kotlin, Jetpack Compose, CameraX, Room and Filament.
+
+## Accuracy
+
+Photographs and motion sensor samples are source data, not a measured 3D survey. A GLB viewer can only display the geometry included in the imported model. Do not use model dimensions as certified architectural measurements.

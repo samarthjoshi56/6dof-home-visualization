@@ -1,0 +1,33 @@
+services:
+  reconstruction:
+    build: .
+    expose: ["8000"]
+    environment:
+      DATA_ROOT: /data
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-2048}
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    volumes: ["./data:/data"]
+    gpus: all
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","python3","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  caddy:
+    image: caddy:2.9-alpine
+    depends_on:
+      reconstruction:
+        condition: service_healthy
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
+    ports: ["80:80","443:443","443:443/udp"]
+    volumes:
+      - "../deploy/Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddy_data:/data"
+      - "caddy_config:/config"
+    restart: unless-stopped
+volumes:
+  caddy_data:
+  caddy_config:
