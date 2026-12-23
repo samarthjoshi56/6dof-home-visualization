@@ -137,6 +137,7 @@ object ReconstructionClient {
         connection.connectTimeout = 30_000
         connection.readTimeout = 180_000
         connection.doOutput = true
+        connection.setChunkedStreamingMode(1024 * 1024)
         connection.setRequestProperty("Authorization", "Bearer $token")
         connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
         connection.setRequestProperty("Accept", "application/json")
