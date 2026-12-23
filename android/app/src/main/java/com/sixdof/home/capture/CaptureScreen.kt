@@ -43,6 +43,7 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var count by remember { mutableIntStateOf(0) }
     var capturing by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Walk around the room. Capture each wall from overlapping positions.") }
     val id = remember { UUID.randomUUID().toString() }
     val folder = remember { repo.scanDirectory(id) }
@@ -64,6 +65,7 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
             motion.stop()
             provider?.unbindAll()
             camera = null
+            if (!saved) folder.deleteRecursively()
         }
     }
 
@@ -164,6 +166,7 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
                         runCatching {
                             repo.dao.putScan(Scan(id, roomId, folder.absolutePath, count))
                         }.onSuccess {
+                            saved = true
                             onDone()
                         }.onFailure {
                             message = "Could not save scan: ${it.message ?: "storage error"}"
