@@ -42,12 +42,12 @@ fun CaptureScreen(roomId: String, repo: Repository, onDone: () -> Unit, onBack: 
     var permanentlyDenied by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf<ImageCapture?>(null) }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    val id = rememberSaveable { UUID.randomUUID().toString() }
+    val folder = remember(id) { repo.scanDirectory(id) }
     var count by rememberSaveable(id) { mutableIntStateOf(folder.listFiles()?.count { it.isFile && it.extension.equals("jpg", true) } ?: 0) }
     var capturing by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Walk around the room. Capture each wall from overlapping positions.") }
-    val id = rememberSaveable { UUID.randomUUID().toString() }
-    val folder = remember { repo.scanDirectory(id) }
     val motion = remember { MotionRecorder(context) }
 
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
