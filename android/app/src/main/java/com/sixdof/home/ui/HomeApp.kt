@@ -19,6 +19,8 @@ import com.sixdof.home.data.RoomItem
 import com.sixdof.home.data.Scan
 import com.sixdof.home.viewer.ModelViewerScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,12 +45,15 @@ fun HomeApp(repo: Repository) {
         if (uri != null) {
             scope.launch {
                 runCatching {
-                    val directory = File(context.filesDir, "models").apply { mkdirs() }
-                    val imported = File(directory, "model_${System.currentTimeMillis()}.glb")
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        imported.outputStream().use { output -> input.copyTo(output) }
-                    } ?: error("Cannot read the selected model")
-                    require(imported.length() > 1024) { "The selected GLB file is empty or invalid" }
+                    val imported = withContext(Dispatchers.IO) {
+                        val directory = File(context.filesDir, "models").apply { mkdirs() }
+                        val target = File(directory, "model_${System.currentTimeMillis()}.glb")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            target.outputStream().use { output -> input.copyTo(output) }
+                        } ?: error("Cannot read the selected model")
+                        require(target.length() > 1024) { "The selected GLB file is empty or invalid" }
+                        target
+                    }
                     modelFile = imported
                     status = "3D model imported"
                 }.onFailure { status = it.message ?: "Could not import model" }
