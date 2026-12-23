@@ -12,7 +12,7 @@ import java.util.UUID
  @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putScan(value:Scan)
  @Query("SELECT * FROM scans WHERE roomId=:roomId ORDER BY rowid DESC") fun scans(roomId:String):Flow<List<Scan>>
 }
-@Database(entities=[House::class,RoomItem::class,Scan::class],version=1)
+@Database(entities=[House::class,RoomItem::class,Scan::class],version=1,exportSchema=false)
 abstract class HomeDatabase:RoomDatabase(){ abstract fun dao():HomeDao }
 class Repository(context:Context) {
  val dao=Room.databaseBuilder(context,HomeDatabase::class.java,"homecapture.db").build().dao()
